@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>💖</title>
+  <style>
+    :root{
+      --bg1:#ffb3c7;
+      --bg2:#ffe0ea;
+      --card:#ffffffcc;
+      --pink:#ff2e63;
+      --pink2:#ff5ea3;
+      --shadow: 0 20px 60px rgba(0,0,0,.18);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:#3a0b1d;
+      background: radial-gradient(circle at 20% 20%, var(--bg2), var(--bg1));
+      overflow:hidden;
+    }
+
+    /* háttér szívek */
+    .hearts{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index:0;
+    }
+    .heart{
+      position:absolute;
+      width:14px;
+      height:14px;
+      transform: rotate(45deg);
+      opacity:.88;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,.15));
+      animation: floatUp linear forwards;
+    }
+    .heart::before,
+    .heart::after{
+      content:"";
+      position:absolute;
+      width:14px;
+      height:14px;
+      background:inherit;
+      border-radius:50%;
+    }
+    .heart::before{ left:-7px; top:0; }
+    .heart::after{ top:-7px; left:0; }
+    @keyframes floatUp{
+      from{ transform: translateY(20vh) rotate(45deg) scale(1); }
+      to  { transform: translateY(-120vh) rotate(45deg) scale(1.25); }
+    }
+
+    /* kártya */
+    .card{
+      position:relative;
+      z-index:2;
+      width:min(760px, 92vw);
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,.7);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 34px 26px 28px;
+      text-align:left; /* hogy az IGEN könnyen balra kerülhessen */
+    }
+
+    .question{
+      margin: 6px 0 18px;
+      font-size: clamp(22px, 3.2vw, 34px);
+      font-weight: 950;
+      color:#7a0933;
+      text-shadow: 0 1px 0 rgba(255,255,255,.7);
+      text-align:center; /* a kérdés marad középen */
+    }
+
+    /* Gombok területe: balra igazítva, a kérdés alatt */
+    .btnRow{
+      margin-top: 2px;
+      display:flex;
+      justify-content:flex-start;
+      align-items:center;
+      gap: 18px;
+      position:relative;
+      min-height: 96px;
+      padding-left: 10px; /* picit balra */
+    }
+
+    /* IGEN gomb: NE legyen szív alakú, a színe maradjon, legyen bal oldalt arányosan */
+    .yesWrap{
+      position:absolute;
+      left: 26px;
+      top: 18px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, var(--pink), var(--pink2));
+      color: white;
+      font-weight: 950;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(255,46,99,.22);
+      user-select:none;
+      z-index:3;
+    }
+    .yesHeart{ display:none; } /* a szív forma eltüntetése */
+    .yesText{
+      position:static;
+      inset:auto;
+      display:block;
+      place-items:unset;
+      font-weight:950;
+      color:white;
+      font-size: 16px;
+      letter-spacing: .6px;
+      text-shadow: 0 2px 0 rgba(0,0,0,.12);
+    }
+
+    /* NEM gomb (ugrál, de nem takarhat el semmit fontosat) */
+    .noBtn{
+      position:absolute;
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 2px dashed rgba(122,9,51,.35);
+      background: rgba(255,255,255,.65);
+      color:#7a0933;
+      font-weight: 950;
+      cursor: not-allowed;
+      box-shadow: 0 10px 25px rgba(0,0,0,.10);
+      transition: transform .12s ease;
+      user-select:none;
+      z-index:2;
+    }
+    .noBtn:hover{ transform: translateY(-1px); }
+
+    /* 10 próbálkozás utáni üzenet: képernyő teteje, közép */
+    .topMsg{
+      position:fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 16px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.82);
+      border: 1px solid rgba(255,255,255,.9);
+      box-shadow: 0 16px 34px rgba(0,0,0,.14);
+      color:#7a0933;
+      font-weight: 950;
+      font-size: 16px;
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .2s ease, transform .2s ease;
+      z-index:10;
+      white-space:nowrap;
+    }
+    .topMsg.show{
+      opacity:1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* IGEN utáni overlay + animáció */
+    .overlay{
+      position:fixed;
+      inset:0;
+      background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.65), rgba(255,182,199,.88));
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:5;
+    }
+    .overlay.show{ display:flex; }
+    .overlayCard{
+      width:min(820px, 92vw);
+      border-radius: 28px;
+      background: rgba(255,255,255,.78);
+      border: 1px solid rgba(255,255,255,.85);
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+      padding: 34px 22px;
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+    }
+    .loveText{
+      font-size: clamp(20px, 3.2vw, 34px);
+      font-weight: 950;
+      color:#7a0933;
+      margin: 0;
+      text-shadow: 0 1px 0 rgba(255,255,255,.75);
+      line-height:1.25;
+    }
+
+    /* Szívek + virágok konfetti */
+    .burst{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+    }
+    .particle{
+      position:absolute;
+      font-size: 22px;
+      animation: popFly 1.9s ease-out forwards;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,.12));
+      opacity: 0;
+    }
+    @keyframes popFly{
+      0%   { transform: translate(var(--x0), var(--y0)) scale(.4) rotate(0deg); opacity:0; }
+      10%  { opacity:1; }
+      100% { transform: translate(var(--x1), var(--y1)) scale(1.25) rotate(var(--rot)); opacity:0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="hearts" id="hearts"></div>
+
+  <div class="topMsg" id="topMsg">Ne is próbálkozz❤️</div>
+
+  <div class="card" id="card">
+    <div class="question" id="question">Leszel a valentinom Squishy?</div>
+
+    <div class="btnRow" id="btnRow">
+      <button class="yesWrap" id="yesBtn" aria-label="Igen">
+        <div class="yesHeart"></div>
+        <div class="yesText">IGEN</div>
+      </button>
+
+      <div class="noBtn" id="noBtn" aria-label="Nem">NEM</div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="overlayCard">
+      <div class="burst" id="burst"></div>
+      <p class="loveText">Szeretlek Bori❤️ – majd együtt megünnepeljük 🥰🌸💐✨🍫</p>
+    </div>
+  </div>
+
+  <script>
+    // ====== Háttér szívecskék ======
+    const heartsEl = document.getElementById("hearts");
+    function rand(min, max){ return Math.random() * (max - min) + min; }
+
+    function spawnHeart(){
+      const h = document.createElement("div");
+      h.className = "heart";
+      const size = rand(10, 22);
+      h.style.width = size + "px";
+      h.style.height = size + "px";
+      h.style.left = rand(0, 100) + "vw";
+      h.style.bottom = "-30px";
+      const dur = rand(6, 13);
+      h.style.animationDuration = dur + "s";
+      const pinks = ["#ff2e63","#ff5ea3","#ff7aa2","#ff3b7f","#ff8fb7","#ff4d6d"];
+      h.style.background = pinks[Math.floor(Math.random() * pinks.length)];
+      heartsEl.appendChild(h);
+      setTimeout(() => h.remove(), dur * 1000);
+    }
+    for(let i=0;i<40;i++) setTimeout(spawnHeart, i*120);
+    setInterval(spawnHeart, 220);
+
+    // ====== "NEM" gomb: ugráljon, de soha ne takarja el a kérdést vagy az IGEN-t ======
+    const noBtn  = document.getElementById("noBtn");
+    const btnRow = document.getElementById("btnRow");
+    const card   = document.getElementById("card");
+    const question = document.getElementById("question");
+    const yesBtn = document.getElementById("yesBtn");
+    const topMsg = document.getElementById("topMsg");
+
+    let attemptCount = 0;
+    let msgTimer = null;
+
+    function showTopMsg(){
+      topMsg.classList.add("show");
+      clearTimeout(msgTimer);
+      msgTimer = setTimeout(() => topMsg.classList.remove("show"), 8000); // 8 mp
+    }
+
+    function rectsOverlap(a, b){
+      return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
+    }
+
+    function teleportNo(){
+      // a NEM-et a kártyán belül mozgatjuk, de a kérdés sávját elkerüli
+      const cardRect = card.getBoundingClientRect();
+      const rowRect  = btnRow.getBoundingClientRect();
+      const btnRect  = noBtn.getBoundingClientRect();
+
+      const yesRect  = yesBtn.getBoundingClientRect();
+      const qRect    = question.getBoundingClientRect();
+
+      // megengedett terület: btnRow téglalapja a kártyán belül (biztonsági paddinggel)
+      const pad = 10;
+
+      const minX = rowRect.left + pad;
+      const maxX = rowRect.right - btnRect.width - pad;
+
+      const minY = rowRect.top + pad;
+      const maxY = rowRect.bottom - btnRect.height - pad;
+
+      // próbálkozunk jó pozíciót találni, ami nem fed rá az IGEN-re (és eleve nem érhet a kérdéshez sem)
+      for(let i=0;i<35;i++){
+        const x = rand(minX, Math.max(minX, maxX));
+        const y = rand(minY, Math.max(minY, maxY));
+
+        // ideiglenes rect
+        const candidate = {
+          left: x, top: y,
+          right: x + btnRect.width,
+          bottom: y + btnRect.height
+        };
+
+        // ne fedje az IGEN-t
+        if(rectsOverlap(candidate, yesRect)) continue;
+
+        // extra védelem: ne fedje a kérdést (amúgy rowRect alatt van, de legyen biztos)
+        if(rectsOverlap(candidate, qRect)) continue;
+
+        // átállítás kártyán belüli koordinátára (abszolút pozíció a btnRow-hoz képest)
+        const relX = x - rowRect.left;
+        const relY = y - rowRect.top;
+
+        noBtn.style.left = relX + "px";
+        noBtn.style.top  = relY + "px";
+        return;
+      }
+
+      // ha valamiért nem talál, tegye a sor jobb oldalára biztosan
+      noBtn.style.left = (rowRect.width - btnRect.width - pad) + "px";
+      noBtn.style.top  = pad + "px";
+    }
+
+    function noAttempt(e){
+      if(e && e.type === "mousedown") e.preventDefault();
+      teleportNo();
+      attemptCount++;
+      if(attemptCount >= 10){
+        showTopMsg();
+        attemptCount = 0;
+      }
+    }
+
+    noBtn.addEventListener("mouseenter", noAttempt);
+    noBtn.addEventListener("mousemove", noAttempt);
+    noBtn.addEventListener("mousedown", noAttempt);
+    noBtn.addEventListener("touchstart", (e) => { e.preventDefault(); noAttempt(); }, {passive:false});
+
+    // induláskor
+    // (kicsi delay, hogy biztosan legyenek méretek)
+    setTimeout(teleportNo, 50);
+
+    // ====== IGEN: overlay + szívek/virágok animáció ======
+    const overlay = document.getElementById("overlay");
+    const burst = document.getElementById("burst");
+    const EMOJIS = ["💖","💘","💕","💗","🌸","🌷","🌹","🌺","💐","✨","🥰","🍫"];
+
+    function launchBurst(){
+      burst.innerHTML = "";
+      const count = 95;
+
+      for(let i=0;i<count;i++){
+        const p = document.createElement("div");
+        p.className = "particle";
+        p.textContent = EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
+
+        const startX = rand(40, 60);
+        const startY = rand(45, 60);
+        const endX = startX + rand(-45, 45);
+        const endY = startY + rand(-55, 25);
+
+        p.style.left = startX + "%";
+        p.style.top  = startY + "%";
+
+        p.style.setProperty("--x0", "0px");
+        p.style.setProperty("--y0", "0px");
+        p.style.setProperty("--x1", (endX - startX) + "vw");
+        p.style.setProperty("--y1", (endY - startY) + "vh");
+        p.style.setProperty("--rot", rand(-260, 260) + "deg");
+
+        p.style.animationDelay = rand(0, 0.35) + "s";
+        p.style.fontSize = rand(18, 34) + "px";
+
+        burst.appendChild(p);
+      }
+    }
+
+    yesBtn.addEventListener("click", () => {
+      overlay.classList.add("show");
+      launchBurst();
+    });
+
+    overlay.addEventListener("click", (e) => {
+      if(e.target === overlay) overlay.classList.remove("show");
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if(e.key === "Escape") overlay.classList.remove("show");
+    });
+
+    // ha átméretezi az ablakot, igazítsuk újra a NEM-et
+    window.addEventListener("resize", () => setTimeout(teleportNo, 50));
+  </script>
+</body>
+</html>
